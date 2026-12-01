@@ -17,6 +17,8 @@ setuptools.setup(
     long_description_content_type="text/markdown",
     url="https://github.com/qclib/qclib",
     packages=setuptools.find_packages(),
+    license="Apache-2.0",
+    license_files=["LICENSE.md"],
     classifiers=[
         "Programming Language :: Python :: 3",
         "Operating System :: OS Independent",
