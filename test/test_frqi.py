@@ -302,3 +302,10 @@ class TestFrqi(TestCase):
 
         self.assertTrue(n_cx1 >= n_cx2)
         self.assertTrue(np.allclose(state1, state2))
+
+    def test_invalid_angles(self):
+        for params in ([-10.0, 1.0], [1.0, 99.0]):
+            with self.assertRaises(ValueError):
+                FrqiInitialize(params)
+
+        FrqiInitialize([0.0, np.pi])

@@ -126,9 +126,9 @@ class FrqiInitialize(Initialize):
                 "The length of the state vector is not a positive power of 2."
             )
 
-        # Check if any pixels values is not between 0 and pi/2
-        if any(0 > x > pi for x in params):
-            raise ValueError("All pixel values must be between 0 and pi/2.")
+        # Check if any pixels values is not between 0 and pi
+        if any(x < 0 or x > pi for x in params):
+            raise ValueError("All pixel values must be between 0 and pi.")
 
         self.num_qubits = int(self.num_qubits) + 1
 
