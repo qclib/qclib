@@ -21,6 +21,34 @@ from qiskit_aer import AerSimulator
 import numpy as np
 from scipy import sparse
 
+def logical_swap(input_vector, new_order):
+    """
+    Reorders the qubits in a quantum state vector according to the specified permutation.
+
+    Parameters
+    ----------
+    input_vector (numpy.ndarray): A 1D array representing a quantum state vector, 
+                                  assumed to have a length of 2^n for n qubits.
+    new_order (list or tuple): A permutation of [0, 1, ..., n-1] specifying 
+                               the new qubit ordering.
+
+    Returns
+    -------
+    numpy.ndarray: The state vector after reordering the qubits.
+    """
+
+    # Determine the number of qubits from the length of the input vector
+    num_qubits = int(np.log2(len(input_vector)))
+    # Define the shape of the tensor representation of the quantum state
+    qubit_shape = [2] * num_qubits
+    # Reshape the 1D state vector into an n-qubit tensor representation
+    reshaped_state = input_vector.reshape(qubit_shape)
+    # Permute the qubits according to new_order and flatten back into a vector
+    swapped_vector = np.moveaxis(
+        reshaped_state, new_order, range(len(new_order)) # Apply the permutation
+    ).reshape(-1) # Flatten back into a 1D state vector
+
+    return swapped_vector
 
 def get_counts(circ):
     """
@@ -101,7 +129,7 @@ def replace_all_values_with(new_value, dataset):
         and b is the binary pattern associated to it.
         this procedure performs the task of replacing
         v with the new_value
-    :param new_value: Value to replate the v in all the tuples
+    :param new_value: Value to replace the v in all the tuples
                       (v, b)
     :param dataset: List of tuples where the values are to be
                     replaced
@@ -115,9 +143,9 @@ def replace_all_values_with(new_value, dataset):
     return new_dataset
 
 
-def build_list_of_quibit_objects(quantum_register):
+def build_list_of_qubit_objects(quantum_register):
     """
-        Buid a list of Qubit objects to be used as
+        Build a list of Qubit objects to be used as
         input to some procedure of the qiskit framework
     :param quantum_register: Quantum register with the qubits
     :return: Qubits list
@@ -153,7 +181,7 @@ def verify_interval_in_state_vector(statevector, start, finish):
 def verify_trigonometric_interval(value):
     """
         Verify if a certain value is inside the interval
-        of the domain of the tirgonometric functions
+        of the domain of the trigonometric functions
         cosine and sine, [-1, 1]
     :param value: Real value to be evaluated
     :return: Value, if the value is inside the domain

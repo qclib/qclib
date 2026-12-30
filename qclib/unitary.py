@@ -27,14 +27,28 @@ from qiskit.circuit.library import UnitaryGate, UCRYGate, UCRZGate, MCXGate, MCM
 from qiskit.quantum_info.operators.predicates import is_unitary_matrix
 from qiskit.synthesis.unitary.qsd import _apply_a2
 from qiskit.circuit.library import UCGate
-from qclib.gates.ucr import ucr
+from qclib.gates.ucr import multiplexor
+
+
+# decomposition -> method of qclib.synq.unitary
+_SYNQ_METHODS = {"synq": "qsd", "synq_zxz": "zxz"}
 
 
 def unitary(gate, decomposition="qsd", iso=0, apply_a2=True):
     """
     Implements a generic quantum computation from a
     unitary matrix gate using the cosine sine decomposition.
+
+    decomposition: "qsd" (default), "csd", "qr", "synq" or "synq_zxz".
+        "synq" and "synq_zxz" use the SynQ C++ library (optional dependency, see
+        qclib.synq) with the quantum Shannon and the Block-ZXZ decomposition,
+        both with optimization A.2; ``iso`` and ``apply_a2`` are ignored.
     """
+    if decomposition in _SYNQ_METHODS:
+        # pylint: disable=import-outside-toplevel
+        from qclib import synq
+        return synq.unitary(gate, method=_SYNQ_METHODS[decomposition])
+
     circuit = build_unitary(gate, decomposition, iso)
     if decomposition == "qsd" and apply_a2:
         return _apply_a2(circuit)
@@ -69,11 +83,11 @@ def build_unitary(gate, decomposition="qsd", iso=0):
             circuit.compose(gate_left, qubits, inplace=True)
 
         # Middle circuit
-        # Last CZGate is ommited and absorved into the neighboring multiplexor.
-        ucry = ucr(RYGate, list(2 * theta), CZGate, False)
+        # Last CZGate is omitted and absorbed into the neighboring multiplexor.
+        ucry = multiplexor(RYGate, list(2 * theta), CZGate, False)
 
-        circuit.append(
-            ucry.to_instruction(), [n_qubits - 1] + list(range(n_qubits - 1))
+        circuit.compose(
+            ucry, [n_qubits - 1] + list(range(n_qubits - 1)), inplace=True
         )
         # Optimization (A.1) from "Synthesis of Quantum Logic Circuits".
         # Last CZGate from ucry is absorbed here.
@@ -88,7 +102,7 @@ def build_unitary(gate, decomposition="qsd", iso=0):
         return _qrd(gate)
 
     circuit = QuantumCircuit(int(log2(size)), name="qsd2q")
-    circuit.append(UnitaryGate(gate), circuit.qubits)
+    circuit.compose(UnitaryGate(gate), circuit.qubits, inplace=True)
 
     return circuit
 
@@ -99,7 +113,7 @@ def _unitary(gate_list, n_qubits, decomposition="qsd"):
         if len(gate_list[0]) == 2:
             qubits = QuantumRegister(n_qubits)
             circuit = QuantumCircuit(qubits)
-            circuit.append(UCGate(gate_list), qubits[[0]] + qubits[1:])
+            circuit.compose(UCGate(gate_list), qubits[[0]] + qubits[1:], inplace=True)
             return circuit
 
         return _csd(gate_list, n_qubits)
@@ -127,7 +141,7 @@ def _csd(gate_list, n_qubits):
 
     target = int(n_qubits - log2(len(left)))
     control = list(range(0, target)) + list(range(target + 1, n_qubits))
-    circuit.append(UCRYGate(list(mid)), [target] + control)
+    circuit.compose(UCRYGate(list(mid)), [target] + control, inplace=True)
 
     circuit = circuit.compose(gate_right, qubits)
 
@@ -169,14 +183,14 @@ def _qsd(gate1, gate2):
 
     # Left circuit
     left_gate = build_unitary(gate_w, "qsd")
-    circuit.append(left_gate.to_instruction(), qubits[0:-1])
+    circuit.compose(left_gate.to_instruction(), qubits[0:-1], inplace=True)
 
     # Middle circuit
-    circuit.append(UCRZGate(list(-2 * np.angle(list_d))), qubits[[-1]] + qubits[0:-1])
+    circuit.compose(UCRZGate(list(-2 * np.angle(list_d))), qubits[[-1]] + qubits[0:-1], inplace=True)
 
     # Right circuit
     right_gate = build_unitary(gate_v, "qsd")
-    circuit.append(right_gate.to_instruction(), qubits[0:-1])
+    circuit.compose(right_gate.to_instruction(), qubits[0:-1], inplace=True)
 
     return circuit
 
@@ -235,6 +249,14 @@ def _cnot_count_estimate(gate, decomposition="qsd", iso=0, apply_a2=True):
     if decomposition == "csd":
         # Table 1 from "Synthesis of Quantum Logic Circuits", Shende et al.
         return int(ceil(4**n_qubits - 2 * 2**n_qubits)) - 1
+
+    if decomposition == "synq_zxz":
+        # Block-ZXZ with A.2 (Krol and Al-Ars): (22/48) 4^n - (3/2) 2^n + 5/3, exact
+        return round((22 / 48) * 4**n_qubits - 3 / 2 * 2**n_qubits + 5 / 3)
+
+    if decomposition == "synq":
+        # SynQ always applies A.1 and A.2 and ignores iso (exact count)
+        iso, apply_a2 = 0, True
 
     if iso:
         # Replace this recursion with a mathematical expression.
@@ -330,7 +352,7 @@ def _build_qr_gate_sequence(gate, n_qubits):
             matrix_rotation[row_idx, col_idx] = b
             matrix_rotation[row_idx, row_idx] = -a
 
-            # applyting matrix_rotation to the unitary
+            # applying matrix_rotation to the unitary
             gate = matrix_rotation @ gate
             gate_sequence.append(matrix_rotation.conj().T)
 
