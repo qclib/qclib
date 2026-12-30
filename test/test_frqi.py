@@ -304,8 +304,16 @@ class TestFrqi(TestCase):
         self.assertTrue(np.allclose(state1, state2))
 
     def test_invalid_angles(self):
-        for params in ([-10.0, 1.0], [1.0, 99.0]):
+        for params in ([-10.0, 1.0], [1.0, 99.0], [0.0, np.nan]):
             with self.assertRaises(ValueError):
                 FrqiInitialize(params)
 
         FrqiInitialize([0.0, np.pi])
+
+    def test_rescale_float32(self):
+        pixels = np.array([0, 255], dtype=np.float32)
+        gate = FrqiInitialize(pixels, opt_params={"rescale": True})
+        expected = np.array([1, 0, 0, 1]) / np.sqrt(2)
+        np.testing.assert_allclose(
+            Statevector(gate.definition).data, expected, atol=1e-12
+        )

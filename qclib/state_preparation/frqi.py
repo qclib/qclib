@@ -87,8 +87,9 @@ class FrqiInitialize(Initialize):
 
         scaled_params = params
         if self.rescale:
+            params = np.asarray(params, dtype=np.float64)
             scaled_params = (
-                (np.array(params) - np.min(params)) /
+                (params - np.min(params)) /
                 (np.max(params) - np.min(params)) * pi
             )
 
@@ -127,7 +128,7 @@ class FrqiInitialize(Initialize):
             )
 
         # Check if any pixels values is not between 0 and pi
-        if any(x < 0 or x > pi for x in params):
+        if any(not 0 <= x <= pi for x in params):
             raise ValueError("All pixel values must be between 0 and pi.")
 
         self.num_qubits = int(self.num_qubits) + 1
