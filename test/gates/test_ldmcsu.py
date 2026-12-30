@@ -211,3 +211,13 @@ class TestMcSpecialUnitary(TestCase):
         qiskit_op = Operator(qiskit_circ).data
 
         self.assertTrue(np.allclose(ldmcsu_op, qiskit_op))
+
+    def test_ldmcsu_without_controls_applies_unitary(self):
+        """
+        With num_controls == 0 the gate is the plain SU(2) unitary on the
+        target qubit, so building its definition must not raise and must
+        reproduce the unitary.
+        """
+        su_2 = _generate_su_2()
+        ldmcsu_circ = LdMcSpecialUnitary(su_2, num_controls=0).definition
+        self.assertTrue(Operator(ldmcsu_circ).equiv(Operator(su_2)))
