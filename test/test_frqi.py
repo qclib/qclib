@@ -317,3 +317,17 @@ class TestFrqi(TestCase):
         np.testing.assert_allclose(
             Statevector(gate.definition).data, expected, atol=1e-12
         )
+
+    def test_float32_angles_without_rescaling(self):
+        angles = np.array([np.pi / 2, np.pi], dtype=np.float32)
+        gate = FrqiInitialize(angles)
+        expected = np.array([0.5, 0, 0.5, 1 / np.sqrt(2)])
+        np.testing.assert_allclose(
+            Statevector(gate.definition).data, expected, atol=1e-7
+        )
+
+        above_pi = np.nextafter(angles[-1], np.float32(np.inf))
+        with self.assertRaises(ValueError):
+            FrqiInitialize([0.0, above_pi])
+        with self.assertRaises(ValueError):
+            FrqiInitialize([0.0, np.nextafter(np.pi, np.inf)])

@@ -85,13 +85,18 @@ class FrqiInitialize(Initialize):
                 if opt_params.get("simplify") is None \
                     else opt_params.get("simplify")
 
-        scaled_params = params
         if self.rescale:
             params = np.asarray(params, dtype=np.float64)
             scaled_params = (
                 (params - np.min(params)) /
                 (np.max(params) - np.min(params)) * pi
             )
+        else:
+            # The nearest float32 to pi is slightly above pi as a Python float.
+            scaled_params = [
+                pi if isinstance(x, np.float32) and x == np.float32(pi) else x
+                for x in params
+            ]
 
         self._get_num_qubits(scaled_params)
 
