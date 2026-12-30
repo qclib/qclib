@@ -134,11 +134,11 @@ class Ucr(Gate):
 
         if self.r_gate is RYGate:
             # Check if any pixels values is not between 0 and pi
-            if any(0 > x > pi for x in params):
+            if any(not 0 <= x <= pi for x in params):
                 raise ValueError("All angle values must be between 0 and pi.")
         else:
             # Check if any pixels values is not between 0 and 2*pi
-            if any(0 > x > 2*pi for x in params):
+            if any(not 0 <= x <= 2*pi for x in params):
                 raise ValueError("All angle values must be between 0 and 2*pi.")
 
         self.num_qubits = int(self.num_qubits) + 1

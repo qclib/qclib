@@ -85,12 +85,18 @@ class FrqiInitialize(Initialize):
                 if opt_params.get("simplify") is None \
                     else opt_params.get("simplify")
 
-        scaled_params = params
         if self.rescale:
+            params = np.asarray(params, dtype=np.float64)
             scaled_params = (
-                (np.array(params) - np.min(params)) /
+                (params - np.min(params)) /
                 (np.max(params) - np.min(params)) * pi
             )
+        else:
+            # The nearest float32 to pi is slightly above pi as a Python float.
+            scaled_params = [
+                pi if isinstance(x, np.float32) and x == np.float32(pi) else x
+                for x in params
+            ]
 
         self._get_num_qubits(scaled_params)
 
@@ -126,9 +132,9 @@ class FrqiInitialize(Initialize):
                 "The length of the state vector is not a positive power of 2."
             )
 
-        # Check if any pixels values is not between 0 and pi/2
-        if any(0 > x > pi for x in params):
-            raise ValueError("All pixel values must be between 0 and pi/2.")
+        # Check if any pixels values is not between 0 and pi
+        if any(not 0 <= x <= pi for x in params):
+            raise ValueError("All pixel values must be between 0 and pi.")
 
         self.num_qubits = int(self.num_qubits) + 1
 
