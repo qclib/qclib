@@ -40,6 +40,11 @@ class TestInitialize(TestCase):
 
         return measurement(circuit, n_qubits, classical_register, backend, SHOTS)
 
+    def test_rejects_non_power_of_two_length(self):
+        """Reject a normalized state with three amplitudes at construction."""
+        with self.assertRaisesRegex(ValueError, "power of 2"):
+            DcspInitialize([1 / np.sqrt(3)] * 3)
+
     def test_dcsp(self):
         """ Testing divide-and-conquer state preparation """
         vector = np.random.rand(16) + np.random.rand(16) * 1j

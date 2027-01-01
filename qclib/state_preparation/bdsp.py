@@ -90,7 +90,7 @@ class BdspInitialize(Initialize):
     def _get_num_qubits(self, params):
         n_qubits = log2(len(params))
         if not n_qubits.is_integer():
-            Exception("The number of amplitudes is not a power of 2")
+            raise ValueError("The number of amplitudes is not a power of 2")
         n_qubits = int(n_qubits)
         self.num_qubits = (self.split + 1) * 2 ** (n_qubits - self.split) - 1
 
