@@ -17,11 +17,11 @@ Quadratic-depth Multicontrolled Special Unitary
 """
 
 from typing import Union, List
+import numpy as np
 from qiskit import QuantumCircuit, QuantumRegister
 from qiskit.circuit import Qubit
 from qiskit.circuit import Gate
-from numpy import sqrt, outer
-from numpy.linalg import eig
+from scipy.linalg import schur
 
 from .mcx import LinearMcx
 from .util import check_u2
@@ -123,10 +123,12 @@ class Qdmcu(Gate):
 
     @staticmethod
     def custom_sqrtm(unitary):
-        eig_vals, eig_vecs = eig(unitary)
-        first_eig = sqrt(eig_vals[0]) * outer(eig_vecs[:, 0], eig_vecs[:, 0].conj())
-        second_eig = sqrt(eig_vals[1]) * outer(eig_vecs[:, 1], eig_vecs[:, 1].conj())
-        return first_eig + second_eig
+        """Compute a unitary square root for the recursive decomposition."""
+        # The complex Schur form of a unitary is diagonal. Its basis stays
+        # orthonormal even as successive roots bring the eigenvalues closer.
+        triangular, basis = schur(np.asarray(unitary, dtype=complex), output="complex")
+        phases = np.angle(np.diag(triangular))
+        return (basis * np.exp(0.5j * phases)) @ basis.conj().T
 
     @staticmethod
     def qdmcu(
