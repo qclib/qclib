@@ -40,6 +40,11 @@ class TestBdsp(TestCase):
 
         return measurement(circuit, n_qubits, classical_register, backend, SHOTS)
 
+    def test_rejects_non_power_of_two_length(self):
+        """Reject a normalized state with three amplitudes at construction."""
+        with self.assertRaisesRegex(ValueError, "power of 2"):
+            BdspInitialize([1 / np.sqrt(3)] * 3)
+
     def test_bottom_up(self):
         """ Testing bdsp """
 
