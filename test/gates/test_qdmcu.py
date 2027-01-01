@@ -37,6 +37,30 @@ class TestQDMCU(TestCase):
                             [*controls_list, target])
         return qiskit_circ
     
+    def test_seven_controls_with_repeated_square_roots(self):
+        """This input lost unitarity after six recursive square roots."""
+        u2 = unitary_group.rvs(2, random_state=310)
+        expected = self._build_qiskit_qdmcu(u2, 7)
+        actual = Qdmcu(u2, 7).definition
+        np.testing.assert_allclose(
+            Operator(actual).data, Operator(expected).data, rtol=0, atol=1e-12
+        )
+
+    def test_unitary_square_roots(self):
+        """Each root must remain unitary and square to its input."""
+        for matrix in (
+            unitary_group.rvs(2, random_state=310),
+            np.array([[0, 1], [1, 0]]),  # Real input with eigenvalue -1.
+        ):
+            with self.subTest(matrix=matrix):
+                for _ in range(6):
+                    root = Qdmcu.custom_sqrtm(matrix)
+                    np.testing.assert_allclose(root @ root, matrix, rtol=0, atol=1e-12)
+                    np.testing.assert_allclose(
+                        root.conj().T @ root, np.eye(2), rtol=0, atol=1e-12
+                    )
+                    matrix = root
+
     def test_gate_trivial_ctrl_state(self):
         """Compares QDMCU result gate against qiskit's with a trivial state"""
         u2 = self._generate_u2()
